@@ -1,27 +1,26 @@
-use std::fs::read_to_string;
 use std::error::Error;
 use crate::config::Config;
+use std::io::{BufReader, prelude::*};
+use std::fs::File;
 
 pub fn run(config: Config) -> Result<(), Box<dyn Error>> {
-    let contents = read_to_string(config.file_name)?;
+    let file = File::open(config.file_name)?;
+    let mut buf_reader = BufReader::new(file);
 
-    if contents.is_empty() {
-        println!("fayl bo'sh");
-    } else {
-        let results = if config.case_sensitive == "yes" {
-            search_by_sensitivity(&config.query, &contents)
+    let mut line = String::new();
+    while buf_reader.read_line(&mut line)? > 0 {
+        let res = if config.case_sensitive == "yes" {
+            search_by_sensitivity(&config.query, &line)
         } else {
-            search(&config.query, &contents)
+            search(&config.query, &line)
         };
 
-        if results.len() == 0 {
-            println!("{} so'zi topilmadi", config.query);
-        } else {
-            println!("bu yerdan topildi - {:?}", results);
+        if res.len() > 0 {
+            println!("bu yerdan topildi - {:?}", res);
         }
-    }
 
-    
+        line.clear();
+    }
 
     return Ok(());
 }
